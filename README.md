@@ -1,12 +1,11 @@
-# QR Scanner
+# QR Toolkit
 
-Fast, private QR scanner that runs entirely in the browser (no build step, no server).
+A private, offline-capable QR toolkit. No backend, no tracking, no build step.
 
-- Live camera scanning with camera switch and torch
-- Scan from image: file picker, drag & drop, or paste
-- Smart results: links, Wi-Fi, contacts, email, phone, text
-- Local scan history (last 20), clearable
-- Uses the native `BarcodeDetector` API, falling back to jsQR
-- Light/dark theme, keyboard accessible, reduced-motion friendly
+- **Scan safely**: camera, image, drag-drop or paste. Links are checked for scam signs (shorteners, lookalike domains, raw IPs, http).
+- **Understand and act**: UPI payments (payee, ID, amount), Wi-Fi (copy password), contacts (.vcf), events (.ics), maps, mail and phone.
+- **Create**: link/text, Wi-Fi, UPI and contact codes with colour, exported as SVG or PNG.
+- **History**: last 100 scans, stored only in your browser, exportable to CSV.
+- **Installable PWA** that works offline after the first visit.
 
-Camera access requires HTTPS (GitHub Pages is fine) or localhost.
+Camera access needs HTTPS (GitHub Pages) or localhost.
