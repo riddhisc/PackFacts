@@ -1,7 +1,10 @@
-:root{--bg:#fafafa;--s:#fff;--b:#e4e4e7;--t:#18181b;--m:#71717a;--hv:#f4f4f5;--ac:#2563eb;--acb:#2563eb14;--bad:#dc2626;--ok:#16a34a;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#09090b;--s:#111113;--b:#27272a;--t:#fafafa;--m:#a1a1aa;--hv:#1c1c1f;--ac:#60a5fa;--acb:#60a5fa1f}}
+/* Design system. Neutral zinc scale + ONE accent (blue). Semantic colours only for status.
+   Spacing on an 8px grid (8/16/24/40). Type scale 12/13/15/16/24. Radii 8/12.
+   Contrast follows WCAG 2.2 AA: text >= 4.5:1, UI boundaries >= 3:1, touch targets >= 44px on mobile. */
+:root{--bg:#fafafa;--s:#fff;--b:#e4e4e7;--bi:#8b8b95;--t:#18181b;--m:#6b6b76;--hv:#f4f4f5;--ac:#1d4ed8;--acb:#1d4ed814;--bad:#b91c1c;--ok:#15803d;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#09090b;--s:#111113;--b:#27272a;--bi:#71717a;--t:#fafafa;--m:#a1a1aa;--hv:#1c1c1f;--ac:#60a5fa;--acb:#60a5fa1f;--bad:#f87171;--ok:#4ade80}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--t);font:400 14px/1.55 Inter,ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--t);font:400 15px/1.6 Inter,ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .shell{display:grid;grid-template-columns:220px 1fr;max-width:1180px;margin:auto;min-height:100vh}
 aside{padding:24px 16px;border-right:1px solid var(--b);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:20px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;letter-spacing:-.01em;padding:0 8px}
@@ -11,11 +14,11 @@ nav{display:flex;flex-direction:column;gap:2px}
 nav button{width:100%;justify-content:flex-start;border:0;background:none;color:var(--m);height:36px;padding:0 10px}
 nav button:hover{background:var(--hv);color:var(--t)}nav .on{background:var(--hv);color:var(--t);font-weight:600}nav .on .ic{color:var(--ac)}
 .note{margin:auto 8px 0;color:var(--m);font-size:12px}
-main{padding:32px 36px 80px;min-width:0}
-.ph{margin-bottom:22px}.ph h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}.ph p{margin:4px 0 0;color:var(--m);max-width:62ch}
+main{padding:40px 40px 96px;min-width:0}
+.ph{margin-bottom:24px}.ph h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.02em}.ph p{margin:4px 0 0;color:var(--m);max-width:62ch}
 h2{font-size:16px;font-weight:600;margin:0}.sub{color:var(--m);margin:6px 0}
-.card{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:20px;margin:0 0 16px;box-shadow:0 1px 2px #0000000a}
-button,.btn,select,textarea,input:not([type=color]):not([type=checkbox]):not([type=range]){font:500 14px Inter,system-ui,sans-serif;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--b);background:var(--s);color:var(--t);text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background .12s,border-color .12s}
+.card{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:24px;margin:0 0 24px;box-shadow:0 1px 2px #0000000a}
+button,.btn,select,textarea,input:not([type=color]):not([type=checkbox]):not([type=range]){font:500 14px Inter,system-ui,sans-serif;height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--b);background:var(--s);color:var(--t);text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background .12s,border-color .12s}
 button,.btn{cursor:pointer}button:hover,.btn:hover{background:var(--hv)}
 .primary,#acts button:first-child{background:var(--t);border-color:var(--t);color:var(--bg)}.primary:hover,#acts button:first-child:hover{background:var(--t);opacity:.88}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -52,3 +55,5 @@ nav{position:fixed;left:0;right:0;bottom:0;flex-direction:row;background:var(--s
 nav button{flex-direction:column;justify-content:center;height:50px;gap:2px;font-size:11px;padding:0}nav .on{background:none;color:var(--ac)}
 #scan,.two{display:block}.hero{margin-bottom:12px}.empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+select,textarea,input:not([type=color]):not([type=checkbox]):not([type=range]){border-color:var(--bi)}
+@media(max-width:899px){button,.btn,select,input:not([type=color]):not([type=checkbox]):not([type=range]){min-height:44px}nav button{min-height:50px}}
