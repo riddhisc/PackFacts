@@ -57,3 +57,7 @@ nav button{flex-direction:column;justify-content:center;height:50px;gap:2px;font
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 select,textarea,input:not([type=color]):not([type=checkbox]):not([type=range]){border-color:var(--bi)}
 @media(max-width:899px){button,.btn,select,input:not([type=color]):not([type=checkbox]):not([type=range]){min-height:44px}nav button{min-height:50px}}
+.navlabel{margin:16px 10px 4px;font:600 11px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--m)}
+.dz{text-align:center;padding:40px 24px;border-style:dashed}.dz h2{margin:8px 0 4px}.dz p{margin:0 0 12px}.dz .row{justify-content:center}
+.chip.dn{border-color:var(--b)}#odb dt{margin:14px 0 6px}#oqb dl{margin:10px 0}.card h2{margin-bottom:8px}
+@media(max-width:899px){.navlabel{display:none}}

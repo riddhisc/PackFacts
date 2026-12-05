@@ -66,7 +66,7 @@ function render(p,t,sv){cur=t;$('#type').textContent=p.type;
 const K='qr-hist',load=()=>{try{return JSON.parse(localStorage.getItem(K))||[]}catch{return[]}};
 function save(t){try{localStorage.setItem(K,JSON.stringify([{t,d:new Date().toISOString()},...load().filter(x=>x.t!==t)].slice(0,100)))}catch{}}
 function renderHist(){const u=$('#list');u.replaceChildren();const h=load();if(!h.length)u.append(el('li','Nothing scanned yet.','sub'));
- h.forEach(x=>{const l=el('li'),b=el('button');b.append(el('span',x.t,'ht'),el('small',new Date(x.d).toLocaleString()));b.onclick=()=>{$$('nav button')[0].click();show(x.t)};l.append(b);u.append(l)})}
+ h.forEach(x=>{const l=el('li'),b=el('button');b.append(el('span',x.t,'ht'),el('small',new Date(x.d).toLocaleString()));b.onclick=()=>{document.querySelector('[data-tab=scan]').click();show(x.t)};l.append(b);u.append(l)})}
 $('#csv').onclick=()=>dl('qr-history.csv','time,content\n'+load().map(x=>x.d+',"'+x.t.replace(/"/g,'""')+'"').join('\n'),'text/csv');
 $('#clear').onclick=()=>{try{localStorage.removeItem(K)}catch{}renderHist()};
 
@@ -141,7 +141,7 @@ $('#xgo').onclick=async()=>{
 function xstop(){clearInterval(xtimer);vis($('#xstop'),0)}$('#xstop').onclick=xstop;
 
 // OCR: image to text, with every word and letter
-let TAB='scan',ow=null,olang='',oD=null,osel=-1;
+let TAB='ocr',ow=null,olang='',oD=null,osel=-1;
 const oi=t=>{$('#os').textContent=t;/✓/.test(t)&&toast(t)};
 function collect(d,key){if(d[key]&&d[key].length)return d[key];const o=[];
  (d.blocks||[]).forEach(b=>b.paragraphs.forEach(p=>p.lines.forEach(l=>l.words.forEach(w=>{if(key==='words')o.push(w);else(w.symbols||[]).forEach(s=>o.push(s))}))));return o}
@@ -151,13 +151,14 @@ async function ocr(f,bg){
  const bmp=await createImageBitmap(f),sc=Math.min(1,2000/Math.max(bmp.width,bmp.height)),c=$('#oc');
  c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);const g=c.getContext('2d');
  g.filter=$('#oe').checked?'grayscale(1) contrast(1.4)':'none';g.drawImage(bmp,0,0,c.width,c.height);g.filter='none';
- vis($('#ow'),1);vis($('#oprog'),1);$('#ob').replaceChildren();$('#chips').replaceChildren();$('#ot').value='';
+ vis($('#ow'),1);vis($('#oprog'),1);$('#ob').replaceChildren();$('#chips').replaceChildren();$('#ot').value='';vis($('#oq'),0);vis($('#od'),0);
+ const code=await decode(c,c.width,c.height);if(code){mini(parse(code),code,$('#oqb'));vis($('#oq'),1);save(code)}
  try{const lang=$('#ol').value;
   if(!ow||olang!==lang){ow&&await ow.terminate();olang=lang;oi('Loading language data (first time only)…');
    ow=await Tesseract.createWorker(lang,1,{logger:m=>{if(m.progress!=null){$('#oprog').value=m.progress;oi(m.status+' '+Math.round(m.progress*100)+'%')}}})}
-  oi('Reading…');const{data}=await ow.recognize(c,{},{blocks:true});oD=data;$('#ot').value=data.text.trim();
+  oi('Reading…');const{data}=await ow.recognize(c,{},{blocks:true});oD=data;$('#ot').value=data.text.trim();drawDetails($('#ot').value);
   const W=collect(data,'words'),S=collect(data,'symbols'),avg=W.length?Math.round(W.reduce((a,w)=>a+w.confidence,0)/W.length):0;
-  $('#oinfo').textContent=`${W.length} words, ${S.length} letters, average confidence ${avg}%`;drawOcr();oi(W.length?'Done':'No text found. Try a clearer or larger image.');bg&&W.length&&toast('Text found in this image. Open the Text tab to view it.')}
+  $('#oinfo').textContent=`Found ${W.length} words and ${S.length} letters. On average it is ${avg}% sure.`;drawOcr();oi(W.length?'Done':'No text found. Try a clearer or larger image.');bg&&W.length&&toast('Text found in this image. Open the Text tab to view it.')}
  catch(e){oi('Could not read the image: '+e.message)}
  vis($('#oprog'),0)}
 const lvl=c=>c<60?'bad':c<80?'mid':'good';
@@ -166,7 +167,23 @@ function drawOcr(){if(!oD)return;const items=collect(oD,$('#om').value).slice(0,
   d.style.cssText=`left:${b.x0/c.width*100}%;top:${b.y0/c.height*100}%;width:${(b.x1-b.x0)/c.width*100}%;height:${(b.y1-b.y0)/c.height*100}%`;d.title=it.text+' · '+Math.round(it.confidence)+'%';d.onclick=()=>pick(i,it);B.append(d);
   const h=el('button',it.text,'chip '+lvl(it.confidence));h.onclick=()=>pick(i,it);H.append(h)})}
 function pick(i,it){$$('#ob .sel,#chips .sel').forEach(x=>x.classList.remove('sel'));$('#ob').children[i].classList.add('sel');const h=$('#chips').children[i];h.classList.add('sel');h.scrollIntoView({block:'nearest'});
- $('#opick').textContent=`"${it.text}" · confidence ${Math.round(it.confidence)}%`}
+ $('#opick').textContent=`"${it.text}" · ${Math.round(it.confidence)}% sure`}
 $('#om').onchange=drawOcr;$('#of').onchange=e=>{ocr(e.target.files[0]);e.target.value=''};
 $('#ocopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#ot').value);oi('Copied ✓')}catch{oi('Copy failed')}};
 $('#otxt').onclick=()=>dl('text.txt',$('#ot').value,'text/plain');
+
+// Important details + code card
+const DATE=/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|\b\d{1,2}\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?,?\s\d{2,4}\b/gi;
+function details(t){const m=r=>[...new Set((t.match(r)||[]).map(s=>s.trim().replace(/[.,;:]+$/,'')))];
+ return{'Phone numbers':m(/(?:\+\d{1,3}[\s-]?)?(?:\(?\d{2,5}\)?[\s-]?)?\d{3,5}[\s-]?\d{3,5}/g).filter(s=>{const d=s.replace(/\D/g,'').length;return d>=8&&d<=15}),
+  Emails:m(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g),Links:m(/(?:https?:\/\/|www\.)[^\s]+/gi),Amounts:m(/(?:₹|Rs\.?|INR|\$|€|£)\s?\d[\d,]*(?:\.\d+)?/gi),Dates:m(DATE)}}
+function drawDetails(t){const B=$('#odb');B.replaceChildren();let n=0;
+ for(const[k,v]of Object.entries(details(t)))if(v.length){n++;B.append(el('dt',k));const r=el('div',null,'row');
+  v.forEach(x=>{const b=el('button',x,'chip dn');b.onclick=async()=>{try{await navigator.clipboard.writeText(x);toast('Copied ✓')}catch{}};r.append(b)});B.append(r)}
+ vis($('#od'),n>0)}
+$('#ot').oninput=()=>drawDetails($('#ot').value);
+function mini(p,t,root){root.replaceChildren();root.append(el('span',p.type,'tag'));
+ p.w.forEach(m=>root.append(el('div',(p.info?'ℹ ':'⚠ ')+m,p.info?'warn ok':'warn')));
+ const d=el('dl');for(const[k,v]of Object.entries(p.f))if(v)d.append(el('dt',k),el('dd',v));root.append(d,el('pre',t));
+ const r=el('div',null,'row');[...p.a,['Copy',()=>navigator.clipboard.writeText(t)]].forEach(([n,f],i)=>{const b=el('button',n);if(!i)b.className='primary';
+  b.onclick=async()=>{try{await f();toast(n+' ✓')}catch{toast('Failed')}};r.append(b)});root.append(r)}

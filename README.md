@@ -1,16 +1,16 @@
-# QR Toolkit
+# Snaptext
 
-A private, offline-capable toolkit for QR codes and text in images. It runs entirely in your browser: no backend, no accounts, no tracking, no build step.
+**Turn any image into text.** Snaptext reads the words in a photo, screenshot or scan, and also decodes QR codes, all privately in your browser: no backend, no accounts, no tracking, no build step.
 
 **Live app:** https://riddhisc.github.io/QR-Code-Scanner/
 
 ## Why this exists
 
-Most QR scanners only print the contents of a code. This one explains what a code contains, warns you about scam signs before you act, and handles the other jobs people have with QR codes and images: creating codes, extracting text, and moving small files between devices with no internet.
+Copying text out of an image usually means uploading it to someone else's server. Snaptext does it on your device. It also explains any QR code it finds, warns about scam signs, and can make codes and send small files between devices with no internet.
 
 ## Features
 
-### Scan
+### Scan a code
 - Scan with the **camera** (switch between cameras, torch where supported), from a **screen** (desktop), or from an **image** (upload, drag and drop, or paste with Ctrl+V).
 - Every result is identified and shown with safe next steps:
 
@@ -29,20 +29,22 @@ Most QR scanners only print the contents of a code. This one explains what a cod
 - **Link safety checks** flag: link shorteners that hide the destination, lookalike (punycode) domains, raw IP addresses, unencrypted `http`, text before `@` that disguises the real site, domain endings often used in scams, and unusually many subdomains. These are warning signs, not a guarantee. Always check the address yourself.
 - Uploading an image also extracts any **text** in it. If the image has no QR code, you are taken straight to the Text tab.
 
-### Create
+### Make a code
 Generate codes for a link or text, Wi-Fi, a UPI payment, a contact, or an **encrypted secret message**. Pick a colour and download as SVG or PNG.
 
-### Text (OCR)
+### Image to text (OCR)
 - Upload, drop or paste an image and get the full text in an editable box, with copy and `.txt` download.
+- **Important details** are picked out automatically (phone numbers, emails, links, amounts, dates), each one copyable with a click.
+- Any **QR code** in the image is decoded and explained in the same result.
 - See **every word and every letter**, with its position on the image and a confidence score. Green is reliable, amber is uncertain, red means double-check.
 - Languages: English, Hindi, English + Hindi, Marathi.
 - An optional **Enhance contrast** step (grayscale and contrast boost) often improves results on photos of paper and screenshots.
 - Large images are scaled to 2,000 px on the long side, and at most 2,500 letter or word boxes are drawn.
 
-### Transfer (QR Drop)
+### Send a file (QR Drop)
 Send text or a file (up to 150 KB) to another device as an animated stream of QR codes, with no internet, Bluetooth or cable. The receiver opens the **Scan** tab and points the camera at the sender's screen. Data is compressed, split into frames, and the stream loops so a missed frame is picked up on the next pass. A progress bar shows how many frames have arrived.
 
-### Secret QR
+### Password-protected codes
 Messages are encrypted with **AES-GCM**, using a key derived from your passphrase with **PBKDF2 (SHA-256, 250,000 iterations)** and a random salt and IV. Anyone can scan the code, but only someone with the passphrase can read it. There is no recovery if you forget the passphrase.
 
 ### History
