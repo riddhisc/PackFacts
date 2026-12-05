@@ -27,7 +27,7 @@ async function loop(){if(!run)return;if(video.readyState>=2){const v=await decod
  if(v&&(v!==lastV||Date.now()-lastT>3000)){lastV=v;lastT=Date.now();onCode(v)}}
  setTimeout(()=>requestAnimationFrame(loop),120)}
 async function scanFile(f){if(!f||!f.type.startsWith('image/'))return say('Choose an image file.');
- try{const b=await createImageBitmap(f),v=await decode(b,b.width,b.height);v?show(v):(say('No QR code found. Reading text instead…'),document.querySelector('[data-tab=ocr]').click(),ocr(f))}catch{say('Could not read that image.')}}
+ try{const b=await createImageBitmap(f),v=await decode(b,b.width,b.height);v?(show(v),ocr(f,1)):(say('No QR code found. Reading text instead…'),document.querySelector('[data-tab=ocr]').click(),ocr(f))}catch{say('Could not read that image.')}}
 
 // analysis: what is this, and is it safe?
 const SHORT=/^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|cutt\.ly|rb\.gy|shorturl\.at|t\.ly|ow\.ly)$/i;
@@ -145,7 +145,7 @@ let TAB='scan',ow=null,olang='',oD=null,osel=-1;
 const oi=t=>{$('#os').textContent=t;/✓/.test(t)&&toast(t)};
 function collect(d,key){if(d[key]&&d[key].length)return d[key];const o=[];
  (d.blocks||[]).forEach(b=>b.paragraphs.forEach(p=>p.lines.forEach(l=>l.words.forEach(w=>{if(key==='words')o.push(w);else(w.symbols||[]).forEach(s=>o.push(s))}))));return o}
-async function ocr(f){
+async function ocr(f,bg){
  if(!f||!f.type.startsWith('image/'))return oi('Choose an image file.');
  if(!window.Tesseract)return oi('The text engine did not load. Check your connection and reload.');
  const bmp=await createImageBitmap(f),sc=Math.min(1,2000/Math.max(bmp.width,bmp.height)),c=$('#oc');
@@ -157,7 +157,7 @@ async function ocr(f){
    ow=await Tesseract.createWorker(lang,1,{logger:m=>{if(m.progress!=null){$('#oprog').value=m.progress;oi(m.status+' '+Math.round(m.progress*100)+'%')}}})}
   oi('Reading…');const{data}=await ow.recognize(c,{},{blocks:true});oD=data;$('#ot').value=data.text.trim();
   const W=collect(data,'words'),S=collect(data,'symbols'),avg=W.length?Math.round(W.reduce((a,w)=>a+w.confidence,0)/W.length):0;
-  $('#oinfo').textContent=`${W.length} words, ${S.length} letters, average confidence ${avg}%`;drawOcr();oi(W.length?'Done':'No text found. Try a clearer or larger image.')}
+  $('#oinfo').textContent=`${W.length} words, ${S.length} letters, average confidence ${avg}%`;drawOcr();oi(W.length?'Done':'No text found. Try a clearer or larger image.');bg&&W.length&&toast('Text found in this image. Open the Text tab to view it.')}
  catch(e){oi('Could not read the image: '+e.message)}
  vis($('#oprog'),0)}
 const lvl=c=>c<60?'bad':c<80?'mid':'good';
