@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f172a"><title>QR Toolkit</title>
+<meta name="theme-color" content="#0a0d1c"><title>QR Toolkit</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
@@ -9,45 +9,51 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script src="app.js" defer></script></head>
 <body><main>
-<header><h1>QR Toolkit</h1><p class="sub">Scan safely, create instantly. Private: nothing leaves your device.</p>
-<nav><button data-tab="scan" class="on">Scan</button><button data-tab="make">Create</button><button data-tab="ocr">Text</button><button data-tab="xfer">Transfer</button><button data-tab="hist">History</button></nav></header>
+<header class="top"><div class="brand"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V5a1 1 0 011-1h4M15 4h4a1 1 0 011 1v4M20 15v4a1 1 0 01-1 1h-4M9 20H5a1 1 0 01-1-1v-4"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="#fff" stroke="none"/></svg></span>QR Toolkit</div><span class="pill">🔒 Private · Works offline</span></header>
+<nav aria-label="Sections">
+<button data-tab="scan" class="on"><i>📷</i><span>Scan</span></button><button data-tab="make"><i>✨</i><span>Create</span></button><button data-tab="ocr"><i>🔤</i><span>Text</span></button><button data-tab="xfer"><i>📡</i><span>Transfer</span></button><button data-tab="hist"><i>🕘</i><span>History</span></button></nav>
 
 <section id="scan">
- <div id="viewer" class="card"><video id="video" playsinline muted hidden></video><div class="frame" hidden></div>
- <button id="start" class="primary">Start camera</button></div>
- <div class="row"><button id="switch" hidden>Switch</button><button id="torch" hidden>Torch</button><button id="stop" hidden>Stop</button>
- <button id="scr">Scan screen</button><label class="btn">Scan image<input id="file" type="file" accept="image/*" hidden></label></div>
- <p class="sub">Or drop an image anywhere, or paste with Ctrl+V.</p>
- <p id="status" role="status" aria-live="polite" class="sub"></p><progress id="prog" max="1" value="0" hidden></progress>
+ <div id="viewer" class="card hero"><video id="video" playsinline muted hidden></video><div class="frame" hidden></div>
+  <div id="idle"><svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="1.4" stroke-linecap="round"><path d="M4 9V5a1 1 0 011-1h4M15 4h4a1 1 0 011 1v4M20 15v4a1 1 0 01-1 1h-4M9 20H5a1 1 0 01-1-1v-4"/><path d="M9 9h2v2H9zM13 9h2v2h-2zM9 13h2v2H9zM14 14h1v1h-1z" fill="#c4b5fd" stroke="none"/></svg>
+   <h2>Scan anything</h2><p>QR codes, payments, Wi-Fi, even text from a picture.</p>
+   <button id="start" class="primary big">Start camera</button>
+   <div class="row c"><button id="scr" class="ghost">🖥 Scan screen</button><label class="btn ghost">🖼 Upload image<input id="file" type="file" accept="image/*" hidden></label></div>
+   <small>or drop / paste an image anywhere</small></div>
+  <div class="ctl"><button id="switch" hidden>🔄 Switch</button><button id="torch" hidden>🔦 Torch</button><button id="stop" hidden>⏹ Stop</button></div></div>
+ <p id="status" role="status" aria-live="polite" class="pillmsg"></p><progress id="prog" max="1" value="0" hidden></progress>
  <div id="result" class="card" hidden><span id="type" class="tag"></span><div id="warns"></div><dl id="fields"></dl><pre id="raw"></pre><div id="acts" class="row"></div></div>
 </section>
 
 <section id="make" hidden>
- <div class="card"><label>Type <select id="kind"><option value="url">Link / Text</option><option value="wifi">Wi-Fi</option><option value="upi">UPI payment</option><option value="vcard">Contact</option><option value="secret">Secret (encrypted)</option></select></label>
- <div id="form"></div>
- <label>Colour <input type="color" id="fg" value="#0f172a"></label></div>
- <div id="out" class="card" hidden><div id="qr"></div><div class="row"><button id="dsvg">Download SVG</button><button id="dpng">Download PNG</button></div></div>
+ <div class="card"><h2>Create a code</h2><p class="sub">Pick a type, fill it in, and the code appears instantly.</p>
+ <label>Type <select id="kind"><option value="url">Link / Text</option><option value="wifi">Wi-Fi</option><option value="upi">UPI payment</option><option value="vcard">Contact</option><option value="secret">Secret (encrypted)</option></select></label>
+ <div id="form"></div><label>Colour <input type="color" id="fg" value="#0f172a"></label></div>
+ <div id="out" class="card" hidden><div id="qr"></div><div class="row c"><button id="dsvg">⬇ SVG</button><button id="dpng" class="primary">⬇ PNG</button></div></div>
 </section>
 
 <section id="ocr" hidden>
  <div class="card"><h2>Read text from an image</h2><p class="sub">Upload, drop or paste a picture. It runs on your device; the image never leaves it.</p>
- <div class="row"><label class="btn">Choose image<input id="of" type="file" accept="image/*" hidden></label>
+ <div class="row"><label class="btn primary">Choose image<input id="of" type="file" accept="image/*" hidden></label>
  <select id="ol"><option value="eng">English</option><option value="hin">Hindi</option><option value="eng+hin">English + Hindi</option><option value="mar">Marathi</option></select>
  <label class="chk"><input type="checkbox" id="oe" checked> Enhance</label></div>
  <progress id="oprog" max="1" value="0" hidden></progress><p id="os" class="sub" role="status"></p></div>
  <div id="ow" hidden>
   <div class="card"><div id="owrap"><canvas id="oc"></canvas><div id="ob"></div></div></div>
   <div class="card"><textarea id="ot" rows="6"></textarea><p id="oinfo" class="sub"></p>
-   <div class="row"><button id="ocopy">Copy text</button><button id="otxt">Download .txt</button></div></div>
+   <div class="row"><button id="ocopy" class="primary">Copy text</button><button id="otxt">Download .txt</button></div></div>
   <div class="card"><div class="row between"><b>Every letter and word</b><select id="om"><option value="symbols">Letters</option><option value="words">Words</option></select></div>
    <p id="opick" class="sub">Tap a box or chip to inspect it. Red means low confidence, so double-check.</p><div id="chips"></div></div>
- </div></section>
+ </div>
+</section>
+
 <section id="xfer" hidden><div class="card"><h2>Send by QR, no internet needed</h2>
  <p class="sub">Type text or pick a small file. On the other device, open the Scan tab and point it at this animated code.</p>
  <textarea id="xt" rows="3" placeholder="Text to send"></textarea>
- <label class="btn">Choose file<input id="xf" type="file" hidden></label> <span id="xn" class="sub"></span>
+ <div class="row"><label class="btn">Choose file<input id="xf" type="file" hidden></label><span id="xn" class="sub"></span></div>
  <label>Speed (frames per second) <input id="xs" type="range" min="1" max="8" value="3"></label>
  <div class="row"><button id="xgo" class="primary">Start sending</button><button id="xstop" hidden>Stop</button></div>
  <div id="xq"></div><progress id="xp" max="1" value="0" hidden></progress><p id="xi" class="sub"></p></div></section>
-<section id="hist" hidden><div class="row"><button id="csv">Export CSV</button><button id="clear">Clear</button></div><ul id="list"></ul></section>
+
+<section id="hist" hidden><div class="row between"><h2 style="margin:0">History</h2><div class="row"><button id="csv">Export CSV</button><button id="clear">Clear</button></div></div><ul id="list"></ul></section>
 </main></body></html>

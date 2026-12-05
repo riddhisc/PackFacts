@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const video=$('#video'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 const det='BarcodeDetector' in window?new BarcodeDetector({formats:['qr_code']}):null;
 let stream,cams=[],ci=0,run=false,lastV='',lastT=0,torch=false,cur='';
-const say=t=>$('#status').textContent=t,vis=(e,v)=>e.hidden=!v;
+const toast=t=>{const d=el('div',t,'toast');document.body.append(d);setTimeout(()=>d.remove(),2200)},say=t=>{$('#status').textContent=t;/✓/.test(t)&&toast(t)},vis=(e,v)=>e.hidden=!v;
 const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
 const dl=(name,data,type)=>{const a=el('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
 
@@ -19,10 +19,10 @@ async function decode(src,w,h){
 async function start(sc){try{stream&&stream.getTracks().forEach(t=>t.stop());
  stream=sc?await navigator.mediaDevices.getDisplayMedia({video:true}):await navigator.mediaDevices.getUserMedia({video:cams.length?{deviceId:{exact:cams[ci].deviceId}}:{facingMode:'environment'}});
  cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
- video.srcObject=stream;stream.getVideoTracks()[0].onended=()=>run&&stop();await video.play();run=true;vis($('#start'),0);vis(video,1);vis($('.frame'),1);vis($('#stop'),1);vis($('#switch'),cams.length>1&&!sc);
+ video.srcObject=stream;stream.getVideoTracks()[0].onended=()=>run&&stop();await video.play();run=true;vis($('#idle'),0);vis(video,1);vis($('.frame'),1);vis($('#stop'),1);vis($('#switch'),cams.length>1&&!sc);
  vis($('#torch'),!!(stream.getVideoTracks()[0].getCapabilities?.().torch));say('Point at a QR code');loop()}
  catch(e){say(e.name==='NotAllowedError'?'Camera blocked. Allow it in browser settings, or scan an image.':'Camera unavailable: '+e.message)}}
-function stop(){run=false;stream&&stream.getTracks().forEach(t=>t.stop());video.srcObject=null;vis(video,0);vis($('.frame'),0);vis($('#start'),1);['#stop','#switch','#torch'].forEach(s=>vis($(s),0))}
+function stop(){run=false;stream&&stream.getTracks().forEach(t=>t.stop());video.srcObject=null;vis(video,0);vis($('.frame'),0);vis($('#idle'),1);['#stop','#switch','#torch'].forEach(s=>vis($(s),0))}
 async function loop(){if(!run)return;if(video.readyState>=2){const v=await decode(video,video.videoWidth,video.videoHeight);
  if(v&&(v!==lastV||Date.now()-lastT>3000)){lastV=v;lastT=Date.now();onCode(v)}}
  setTimeout(()=>requestAnimationFrame(loop),120)}
@@ -59,14 +59,14 @@ function render(p,t,sv){cur=t;$('#type').textContent=p.type;
  p.w.forEach(m=>W.append(el('div',(p.info?'ℹ ':'⚠ ')+m,p.info?'warn ok':'warn')));
  const d=$('#fields');d.replaceChildren();for(const[k,v]of Object.entries(p.f))if(v){d.append(el('dt',k),el('dd',v))}
  $('#raw').textContent=t;const A=$('#acts');A.replaceChildren();
- [...p.a,['Copy text',()=>navigator.clipboard.writeText(t)]].forEach(([n,f])=>{const b=el('button',n);b.onclick=async()=>{try{await f();say(n+' ✓')}catch{say('Failed')}};A.append(b)});
+ [...p.a,['Copy text',()=>navigator.clipboard.writeText(t)],...(navigator.share&&t?[['Share',()=>navigator.share({text:t})]]:[])].forEach(([n,f])=>{const b=el('button',n);b.onclick=async()=>{try{await f();say(n+' ✓')}catch{say('Failed')}};A.append(b)});
  vis($('#result'),1);$('#result').scrollIntoView({behavior:'smooth',block:'nearest'});sv&&save(t)}
 
 // history
 const K='qr-hist',load=()=>{try{return JSON.parse(localStorage.getItem(K))||[]}catch{return[]}};
 function save(t){try{localStorage.setItem(K,JSON.stringify([{t,d:new Date().toISOString()},...load().filter(x=>x.t!==t)].slice(0,100)))}catch{}}
 function renderHist(){const u=$('#list');u.replaceChildren();const h=load();if(!h.length)u.append(el('li','Nothing scanned yet.','sub'));
- h.forEach(x=>{const l=el('li'),b=el('button',x.t);b.onclick=()=>{$$('nav button')[0].click();show(x.t)};l.append(b);u.append(l)})}
+ h.forEach(x=>{const l=el('li'),b=el('button');b.append(el('span',x.t,'ht'),el('small',new Date(x.d).toLocaleString()));b.onclick=()=>{$$('nav button')[0].click();show(x.t)};l.append(b);u.append(l)})}
 $('#csv').onclick=()=>dl('qr-history.csv','time,content\n'+load().map(x=>x.d+',"'+x.t.replace(/"/g,'""')+'"').join('\n'),'text/csv');
 $('#clear').onclick=()=>{try{localStorage.removeItem(K)}catch{}renderHist()};
 
@@ -142,7 +142,7 @@ function xstop(){clearInterval(xtimer);vis($('#xstop'),0)}$('#xstop').onclick=xs
 
 // OCR: image to text, with every word and letter
 let TAB='scan',ow=null,olang='',oD=null,osel=-1;
-const oi=t=>$('#os').textContent=t;
+const oi=t=>{$('#os').textContent=t;/✓/.test(t)&&toast(t)};
 function collect(d,key){if(d[key]&&d[key].length)return d[key];const o=[];
  (d.blocks||[]).forEach(b=>b.paragraphs.forEach(p=>p.lines.forEach(l=>l.words.forEach(w=>{if(key==='words')o.push(w);else(w.symbols||[]).forEach(s=>o.push(s))}))));return o}
 async function ocr(f){
