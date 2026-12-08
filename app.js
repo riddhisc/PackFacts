@@ -60,7 +60,7 @@ function show(p){P=p;
  $('#tbl').innerHTML='<tr><th></th><th>Per 100 g</th><th id="pth"></th></tr>'+NUT.map(([k,l,u])=>`<tr${k==='sugars'||k==='sat'?' class="in"':''}><th>${l}</th><td>${p.src==='label'?`<input type="number" step="any" data-k="${k}" value="${p.n[k]??''}" aria-label="${l}">${u}`:fmt(p.n[k],u)}</td><td class="pp" data-k="${k}" data-u="${u}"></td></tr>`).join('');
  $('#srcnote').textContent=p.src==='label'?'Read from your photo, taking the first number on each line (usually per 100 g). Fix any value that looks wrong.':'Data from Open Food Facts. Values are per 100 g.';
  $('#ing').innerHTML=p.src==='label'?'<h2>Ingredients</h2><p class="sub">Ingredients are not read from a label photo. Scan the barcode to try the database.</p>':`<h2>Ingredients</h2><p>${esc(p.ing||'Not listed for this product.')}</p>${p.allergens.length?`<div class="warn">Contains: ${esc(p.allergens.join(', '))}</div>`:''}<p class="sub">Allergen information may be incomplete. Check the pack.</p>`;
- vis($('#how'),0);vis($('#res'),1);draw();$('#res').scrollIntoView({behavior:'smooth',block:'start'})}
+ vis($('#how'),0);vis($('#demo'),0);document.body.classList.add('has-result');vis($('#res'),1);draw();$('#res').scrollIntoView({behavior:'smooth',block:'start'})}
 function draw(){const k=(+$('#grams').value||100)/100;$('#pth').textContent=Math.round(k*100)+' g portion';
  $('#tiles').innerHTML=[['energy','Energy','kcal'],['protein','Protein','g'],['carbs','Carbs','g'],['fat','Fat','g']].map(([a,l,u])=>`<div class="tile"><b>${fmt(P.n[a]==null?null:P.n[a]*k,u)}</b><span>${l}</span></div>`).join('');
  $$('#tbl .pp').forEach(td=>{const v=P.n[td.dataset.k];td.textContent=fmt(v==null?null:v*k,td.dataset.u)})}
