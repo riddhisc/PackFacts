@@ -1,80 +1,33 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fafafa"><title>Snaptext: turn any image into text</title>
+<meta name="theme-color" content="#fafafa"><title>Packfacts: see what's in your food</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script src="app.js" defer></script></head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></symbol>
-<symbol id="i-make" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h.01M17 21h4v-4"/></symbol>
-<symbol id="i-text" viewBox="0 0 24 24"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></symbol>
-<symbol id="i-xfer" viewBox="0 0 24 24"><path d="M7 4v14m0 0l-3-3m3 3l3-3M17 20V6m0 0l-3 3m3-3l3 3"/></symbol>
-<symbol id="i-hist" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16"/></symbol>
-</svg>
-<div class="shell">
-<aside><div class="brand"><span class="logo"><svg class="ic"><use href="#i-scan"/></svg></span>Snaptext</div>
-<nav aria-label="Sections">
-<button data-tab="ocr" class="on"><svg class="ic"><use href="#i-text"/></svg><span>Image to text</span></button>
-<button data-tab="scan"><svg class="ic"><use href="#i-scan"/></svg><span>Scan a code</span></button>
-<p class="navlabel">More tools</p>
-<button data-tab="make"><svg class="ic"><use href="#i-make"/></svg><span>Make a code</span></button>
-<button data-tab="xfer"><svg class="ic"><use href="#i-xfer"/></svg><span>Send a file</span></button>
-<button data-tab="hist"><svg class="ic"><use href="#i-hist"/></svg><span>History</span></button></nav>
-<p class="note">Private by design. Your images are read on this device and never uploaded.</p></aside>
-<main>
-<section id="scan" hidden>
- <header class="ph"><h1>Scan a code</h1><p>Point your camera at a QR code to see what it contains and whether it looks safe.</p></header>
- <div id="viewer" class="hero"><video id="video" playsinline muted hidden></video><div class="frame" hidden></div>
-  <div id="idle"><svg class="ic big-ic"><use href="#i-up"/></svg><h2>Use your camera or an image</h2><p>Links open safely, with a warning if one looks suspicious.</p>
-   <div class="row c"><button id="start" class="primary">Start camera</button><label class="btn">Upload image<input id="file" type="file" accept="image/*" hidden></label><button id="scr">Scan from my screen</button></div></div>
-  <div class="ctl"><button id="switch" hidden>Switch camera</button><button id="torch" hidden>Torch</button><button id="stop" hidden>Stop</button></div></div>
- <p id="status" role="status" aria-live="polite"></p><progress id="prog" max="1" value="0" hidden></progress>
- <div id="result" class="card" hidden><div class="row between"><span id="type" class="tag"></span></div><div id="warns"></div><dl id="fields"></dl><pre id="raw"></pre><div id="acts" class="row"></div></div>
- <div id="empty" class="card empty"><b>No result yet</b><p>Scan results, safety checks and actions appear here.</p></div>
+<body><main>
+<header class="top"><div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="4" width="2.5" height="16"/><rect x="8" y="4" width="1.5" height="16"/><rect x="12" y="4" width="3" height="16"/><rect x="17.5" y="4" width="1.5" height="16"/><rect x="21" y="4" width="1" height="16"/></svg></span>Packfacts</div></header>
+<section class="card hero">
+ <h1>Know what's in your food</h1>
+ <p class="sub">Scan the barcode on a pack, or photograph its nutrition table. See protein, carbs, fat and ingredients in seconds.</p>
+ <div id="viewer" hidden><div id="reader"></div><button id="stop">Stop</button></div>
+ <div class="row"><button id="cam" class="primary">Scan barcode</button><label class="btn">Upload a photo<input id="file" type="file" accept="image/*" hidden></label></div>
+ <form id="manual" class="row"><input id="code" inputmode="numeric" placeholder="Type a barcode number" aria-label="Barcode number"><button type="submit">Look up</button></form>
+ <progress id="prog" max="1" value="0" hidden></progress><p id="status" role="status" aria-live="polite" class="sub"></p>
 </section>
-
-<section id="make" hidden>
- <header class="ph"><h1>Make a code</h1><p>Create a QR code for a link, Wi-Fi, payment, contact or password-protected message.</p></header>
- <div class="two"><div class="card"><label>Type <select id="kind"><option value="url">Link / Text</option><option value="wifi">Wi-Fi</option><option value="upi">UPI payment</option><option value="vcard">Contact</option><option value="secret">Password-protected message</option></select></label>
- <div id="form"></div><label>Colour <input type="color" id="fg" value="#18181b"></label></div>
- <div id="out" class="card" hidden><div id="qr"></div><div class="row c"><button id="dsvg">Download SVG</button><button id="dpng" class="primary">Download PNG</button></div></div></div>
+<section id="how" class="steps">
+ <div><span>1</span><h3>Scan or upload</h3><p>Point the camera at a barcode, or photograph the nutrition table.</p></div>
+ <div><span>2</span><h3>See what's inside</h3><p>Protein, carbs, fat, ingredients, allergens and Nutri-Score.</p></div>
+ <div><span>3</span><h3>Set your portion</h3><p>Enter the grams you eat and every value updates.</p></div>
 </section>
-
-<section id="ocr">
- <header class="ph"><h1>Turn an image into text</h1><p>Drop a photo, screenshot or scan and get the text back to copy. QR codes in the image are read too. Your image never leaves this device.</p></header>
- <div class="card dz"><svg class="ic big-ic"><use href="#i-up"/></svg><h2>Drop an image here</h2><p>or paste it with Ctrl+V</p>
-  <div class="row"><label class="btn primary">Choose image<input id="of" type="file" accept="image/*" hidden></label></div>
-  <div class="row"><select id="ol" aria-label="Language"><option value="eng">English</option><option value="hin">Hindi</option><option value="eng+hin">English + Hindi</option><option value="mar">Marathi</option></select>
-  <label class="chk"><input type="checkbox" id="oe" checked> Improve readability</label></div>
-  <progress id="oprog" max="1" value="0" hidden></progress><p id="os" class="sub" role="status"></p></div>
- <div id="ow" hidden>
-  <div class="two"><div class="card"><div id="owrap"><canvas id="oc"></canvas><div id="ob"></div></div></div>
-   <div class="card"><h2>Text found</h2><textarea id="ot" rows="9"></textarea><p id="oinfo" class="sub"></p><div class="row"><button id="ocopy" class="primary">Copy text</button><button id="otxt">Download .txt</button></div></div></div>
-  <div id="oq" class="card" hidden><h2>Code found in the image</h2><div id="oqb"></div></div>
-  <div id="od" class="card" hidden><h2>Important details</h2><p class="sub">Phone numbers, emails, links, amounts and dates. Select one to copy it.</p><div id="odb"></div></div>
-  <div class="card"><div class="row between"><b>Letter by letter</b><select id="om" aria-label="View"><option value="symbols">Letters</option><option value="words">Words</option></select></div>
-   <p id="opick" class="sub">Select a box or chip to see what was read and how sure it is. Red means unsure, so double-check.</p><div id="chips"></div></div>
- </div></section>
-
-<section id="xfer" hidden>
- <header class="ph"><h1>Send a file</h1><p>Send text or a small file to another device with no internet. It plays as an animated code, and the other device reads it in the "Scan a code" tab.</p></header>
- <div class="card"><textarea id="xt" rows="3" placeholder="Text to send"></textarea>
- <div class="row"><label class="btn">Choose file<input id="xf" type="file" hidden></label><span id="xn" class="sub"></span></div>
- <label>Speed (frames per second) <input id="xs" type="range" min="1" max="8" value="3"></label>
- <div class="row"><button id="xgo" class="primary">Start sending</button><button id="xstop" hidden>Stop</button></div>
- <div id="xq"></div><progress id="xp" max="1" value="0" hidden></progress><p id="xi" class="sub"></p></div>
+<section id="res" hidden>
+ <div class="card"><div id="head"></div><div id="tiles" class="tiles"></div><label>Portion size (grams)<input id="grams" type="number" min="1" value="100"></label></div>
+ <div class="cols"><div class="card"><h2>Nutrition</h2><table id="tbl"></table><p id="srcnote" class="sub"></p></div><div class="card" id="ing"></div></div>
 </section>
-
-<section id="hist" hidden>
- <header class="ph row between"><div><h1>History</h1><p>Your last 100 scans, stored only in this browser.</p></div><div class="row"><button id="csv">Export CSV</button><button id="clear">Clear</button></div></header>
- <ul id="list"></ul>
-</section>
-</main></div></body></html>
+<section id="recent" class="card" hidden><h2>Recent</h2><ul id="list"></ul></section>
+<p class="foot">Photos never leave your device. A barcode lookup sends only the number to <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, whose community-provided data (ODbL licence) can be incomplete or wrong. Always check the pack, especially for allergens. This is not medical or dietary advice.</p>
+</main></body></html>
