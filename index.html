@@ -13,6 +13,7 @@
 <script src="app.js" defer></script></head>
 <body><main>
 <header class="top"><div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="4" width="2.5" height="16"/><rect x="8" y="4" width="1.5" height="16"/><rect x="12" y="4" width="3" height="16"/><rect x="17.5" y="4" width="1.5" height="16"/><rect x="21" y="4" width="1" height="16"/></svg></span>Packfacts</div><div class="topr"><a class="toplink" href="#how">How it works</a><button id="theme" class="mini" aria-label="Change colour theme">Theme: Auto</button></div></header>
+<p id="net" class="netbar" role="status" hidden>You're offline. Barcode lookups are paused, but label photos can still be read.</p>
 <section class="hero2">
  <div class="lead">
   <span class="eyebrow">Free · Private · No sign-up</span>
@@ -57,5 +58,6 @@
  <div class="cols"><div class="card"><h2>Nutrition</h2><div id="colsel"></div><table id="tbl"></table><p id="srcnote" class="sub"></p></div><div class="card" id="ing"></div></div>
 </section>
 <section id="recent" class="card" hidden><h2>Recent</h2><ul id="list"></ul></section>
+<div class="row"><button id="warm" class="mini">Get label reading ready for offline use</button></div>
 <p class="foot">Photos never leave your device. A barcode lookup sends only the number to <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, whose community-provided data (ODbL licence) can be incomplete or wrong. Always check the pack, especially for allergens. This is not medical or dietary advice.</p>
 </main></body></html>

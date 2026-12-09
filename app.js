@@ -105,3 +105,8 @@ function fail(msg,acts=[]){const s=$('#status');s.replaceChildren(document.creat
 const TK='pf-theme';let th=null;try{th=localStorage.getItem(TK)}catch{}
 function applyTheme(){const r=document.documentElement;th?r.dataset.theme=th:delete r.dataset.theme;$('#theme').textContent='Theme: '+(th?th[0].toUpperCase()+th.slice(1):'Auto')}
 $('#theme').onclick=()=>{th=th===null?'dark':th==='dark'?'light':null;try{th?localStorage.setItem(TK,th):localStorage.removeItem(TK)}catch{}applyTheme()};applyTheme();
+
+// --- offline ---
+const net=()=>vis($('#net'),!navigator.onLine);addEventListener('online',net);addEventListener('offline',net);net();
+$('#warm').onclick=async()=>{if(!window.Tesseract)return fail('The label reader is not loaded yet. Check your connection and reload.');say('Downloading the label reader for offline use…');
+ try{ow=ow||await Tesseract.createWorker('eng',1,{});say('Ready. Label reading now works offline. ✓')}catch{fail('Could not download it. Check your connection.',[['Try again',()=>$('#warm').click()]])}};
