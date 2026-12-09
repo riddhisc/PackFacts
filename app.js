@@ -37,7 +37,7 @@ async function readLabel(f){if(!window.Tesseract)return say('The text reader did
 // --- barcode lookup in Open Food Facts ---
 async function lookup(code){code=String(code).replace(/\D/g,'');if(code.length<8||code.length>14)return say('Enter a barcode with 8 to 14 digits.');
  say('Looking up '+code+'…');
- try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'?fields=product_name,brands,quantity,image_front_small_url,nutriments,nutriscore_grade,ingredients_text,allergens_tags');
+ try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'?fields=product_name,brands,quantity,image_front_small_url,nutriments,nutriscore_grade,ingredients_text,allergens_tags,traces_tags,ingredients_analysis_tags');
   const d=await r.json(),p=d.product;
   if(!(d.status===1||d.status==='success')||!p)return say('No product found for '+code+'. Try a photo of its nutrition table instead.');
   const m=p.nutriments||{},v=x=>x==null||x===''?null:+x;
@@ -45,7 +45,7 @@ async function lookup(code){code=String(code).replace(/\D/g,'');if(code.length<8
   if(Object.values(n).every(x=>x==null))return say('Found "'+(p.product_name||code)+'" but it has no nutrition values. Try a photo of the nutrition table.');
   const sc=(p.nutriscore_grade||'').toLowerCase();
   show({name:p.product_name||'Unnamed product',brand:p.brands,qty:p.quantity,img:p.image_front_small_url,n,ing:p.ingredients_text,
-   allergens:(p.allergens_tags||[]).map(a=>a.replace(/^\w+:/,'').replace(/-/g,' ')),score:/^[a-e]$/.test(sc)?sc:'',src:'db'});
+   allergens:(p.allergens_tags||[]).map(a=>a.replace(/^\w+:/,'').replace(/-/g,' ')),score:/^[a-e]$/.test(sc)?sc:'',alTags:(p.allergens_tags||[]).map(a=>a.replace(/^\w+:/,'')),traces:(p.traces_tags||[]).map(a=>a.replace(/^\w+:/,'')),diet:p.ingredients_analysis_tags||[],src:'db'});
   say('');remember(code,p.product_name)}
  catch{say('Could not reach the product database. Check your connection, or upload a photo of the nutrition table.')}}
 
@@ -56,7 +56,7 @@ function show(p,keep){P=p;
  $('#srcnote').textContent=p.src==='label'?'Read from your photo. Values are shown per 100 g (a serving column is converted using the serving size). Fix any value that looks wrong.':'Data from Open Food Facts. Values are per 100 g.';
  const L=p.label;$('#colsel').innerHTML=L&&L.per100&&L.serving?`<fieldset class="seg"><legend>Which column should I use?</legend><label><input type="radio" name="col" value="per100"${p.mode==='per100'?' checked':''}>Per 100 g</label><label><input type="radio" name="col" value="serving"${p.mode==='serving'?' checked':''}>Per serving${L.servingSize?' ('+L.servingSize+' g)':''}</label></fieldset>${p.mode==='serving'&&!L.servingSize?'<label>Serving size in grams<input id="ssz" type="number" min="1"></label><p class="sub">Enter it so the serving column can be converted to per 100 g.</p>':''}`:'';
  $('#ing').innerHTML=p.src==='label'?'<h2>Ingredients</h2><p class="sub">Ingredients are not read from a label photo. Scan the barcode to try the database.</p>':`<h2>Ingredients</h2><p>${esc(p.ing||'Not listed for this product.')}</p>${p.allergens.length?`<div class="warn">Contains: ${esc(p.allergens.join(', '))}</div>`:''}<p class="sub">Allergen information may be incomplete. Check the pack.</p>`;
- vis($('#how'),0);vis($('#demo'),0);document.body.classList.add('has-result');vis($('#res'),1);draw();keep||$('#res').scrollIntoView({behavior:'smooth',block:'start'})}
+ vis($('#how'),0);vis($('#demo'),0);document.body.classList.add('has-result');vis($('#res'),1);draw();alertBanner();keep||$('#res').scrollIntoView({behavior:'smooth',block:'start'})}
 function draw(){const k=(+$('#grams').value||100)/100;$('#pth').textContent=Math.round(k*100)+' g portion';
  $('#tiles').innerHTML=[['energy','Energy','kcal'],['protein','Protein','g'],['carbs','Carbs','g'],['fat','Fat','g']].map(([a,l,u])=>`<div class="tile"><b>${fmt(P.n[a]==null?null:P.n[a]*k,u)}</b><span>${l}</span></div>`).join('');
  $$('#tbl .pp').forEach(td=>{const v=P.n[td.dataset.k];td.textContent=fmt(v==null?null:v*k,td.dataset.u)})}
@@ -79,3 +79,22 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 drawRecent();
 
 $('#colsel').onchange=e=>{if(!P||!P.label)return;if(e.target.name==='col')P.mode=e.target.value;else if(e.target.id==='ssz')P.label.servingSize=+e.target.value||null;else return;P.n=labelN(P.label,P.mode);show(P,1)};
+
+// --- allergen and diet profile (stored on this device only) ---
+const AL={peanuts:['peanuts'],'tree nuts':['nuts'],milk:['milk'],eggs:['eggs'],gluten:['gluten'],soy:['soybeans'],fish:['fish'],shellfish:['crustaceans','molluscs'],sesame:['sesame-seeds'],mustard:['mustard'],celery:['celery']},DIET=['vegan','vegetarian'],PK='pf-profile';
+const prof=()=>{try{return JSON.parse(localStorage.getItem(PK))||[]}catch{return[]}};
+const pcount=()=>{const n=prof().length;$('#pcount').textContent=n?n+' selected':'None selected'};
+[...Object.keys(AL),...DIET].forEach(k=>{const l=document.createElement('label'),i=document.createElement('input');l.className='pc';i.type='checkbox';i.checked=prof().includes(k);
+ i.onchange=()=>{const n=prof().filter(x=>x!==k);if(i.checked)n.push(k);try{localStorage.setItem(PK,JSON.stringify(n))}catch{}pcount();alertBanner()};
+ l.append(i,k[0].toUpperCase()+k.slice(1));$('#pchips').append(l)});pcount();
+function alertBanner(){const A=$('#alert'),on=prof(),set=(c,t)=>{A.className='alert '+c;A.textContent=t;vis(A,1)};
+ if(!P||!on.length)return vis(A,0);
+ if(P.src!=='db')return set('neu','Allergen check needs a barcode lookup, because a label photo does not include ingredients. Check the pack.');
+ const has=P.alTags||[],tr=P.traces||[],dt=P.diet||[],hit=[],may=[],unk=[];
+ on.forEach(k=>{if(AL[k]){if(AL[k].some(t=>has.includes(t)))hit.push(k);else if(AL[k].some(t=>tr.includes(t)))may.push(k)}
+  else if(dt.includes('en:non-'+k))hit.push('not '+k);else if(!dt.includes('en:'+k))unk.push(k)});
+ if(hit.length)return set('bad','Contains from your list: '+hit.join(', ')+'.'+(may.length?' May also contain traces of: '+may.join(', ')+'.':'')+' Always check the pack.');
+ if(may.length)return set('bad','May contain traces of: '+may.join(', ')+'. Always check the pack.');
+ if(!has.length&&!tr.length&&!dt.length&&!P.ing)return set('neu','Not enough data to check this product against your list. Check the pack.');
+ if(unk.length)return set('neu','No allergen matches found, but the database does not say if it is '+unk.join(' or ')+'. Check the pack.');
+ set('ok',"No matches with your list in this product's data. Data can be incomplete, so always check the pack.")}
