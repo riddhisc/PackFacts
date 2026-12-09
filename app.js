@@ -14,7 +14,7 @@ function labelN(L,mode){const s=L[mode];if(!s)return null;const k=mode==='servin
 const h5=()=>H5||(H5=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39],verbose:false}));
 async function startCam(){if(!window.Html5Qrcode)return say('The scanner did not load. Check your connection and reload.');
  try{vis($('#viewer'),1);await h5().start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:140}},c=>{stopCam();lookup(c)},()=>{});say('Point the camera at the barcode.')}
- catch{vis($('#viewer'),0);say('Camera unavailable. Allow camera access, or upload a photo, or type the number.')}}
+ catch(e){vis($('#viewer'),0);fail(/NotAllowed|denied|permission/i.test(String(e))?'Camera access is blocked. Allow it in your browser site settings, or use Upload a photo, or type the number.':'The camera could not start. Use Upload a photo, or type the number.')}}
 async function stopCam(){try{await H5.stop()}catch{}vis($('#viewer'),0)}
 async function onFile(f){if(!f||!f.type.startsWith('image/'))return say('Choose an image file.');
  if(!window.Html5Qrcode)return say('The scanner did not load. Check your connection and reload.');
@@ -29,15 +29,16 @@ async function readLabel(f){if(!window.Tesseract)return say('The text reader did
   say('No barcode found. Reading the label (the first time downloads language data)…');
   ow=ow||await Tesseract.createWorker('eng',1,{logger:m=>{if(m.progress!=null)$('#prog').value=m.progress}});
   const{data}=await ow.recognize(c),L=parseLabel(data.text),cnt=o=>o?Object.values(o).filter(v=>v!=null).length:0,mode=cnt(L.per100)>=2?'per100':cnt(L.serving)>=2?'serving':null;
-  if(!mode)say("Couldn't find a nutrition table. Try a closer, sharper photo of just the table.");
+  if(!mode)fail("We couldn't find a nutrition table in that photo. Try a sharper, closer photo of just the table, in good light.",[['Choose another photo',()=>$('#file').click()]]);
   else{show({name:'Nutrition label',brand:'Read from your photo',n:labelN(L,mode),label:L,mode,src:'label'});say('')}}
- catch{say('Could not read that image.')}
+ catch{fail("That image could not be read. Try a different photo.")}
  vis($('#prog'),0)}
 
 // --- barcode lookup in Open Food Facts ---
 async function lookup(code){code=String(code).replace(/\D/g,'');if(code.length<8||code.length>14)return say('Enter a barcode with 8 to 14 digits.');
- say('Looking up '+code+'…');
- try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'?fields=product_name,brands,quantity,image_front_small_url,nutriments,nutriscore_grade,ingredients_text,allergens_tags,traces_tags,ingredients_analysis_tags');
+ if(!navigator.onLine)return fail("You're offline. Barcode lookups need internet, but you can still read a nutrition label from a photo.",[['Read a label photo',()=>$('#file').click()]]);say('Looking up '+code+'…');vis($('#sk'),1);
+ const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),10000);
+ try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'?fields=product_name,brands,quantity,image_front_small_url,nutriments,nutriscore_grade,ingredients_text,allergens_tags,traces_tags,ingredients_analysis_tags',{signal:ac.signal});clearTimeout(tm);
   const d=await r.json(),p=d.product;
   if(!(d.status===1||d.status==='success')||!p)return say('No product found for '+code+'. Try a photo of its nutrition table instead.');
   const m=p.nutriments||{},v=x=>x==null||x===''?null:+x;
@@ -47,7 +48,7 @@ async function lookup(code){code=String(code).replace(/\D/g,'');if(code.length<8
   show({name:p.product_name||'Unnamed product',brand:p.brands,qty:p.quantity,img:p.image_front_small_url,n,ing:p.ingredients_text,
    allergens:(p.allergens_tags||[]).map(a=>a.replace(/^\w+:/,'').replace(/-/g,' ')),score:/^[a-e]$/.test(sc)?sc:'',alTags:(p.allergens_tags||[]).map(a=>a.replace(/^\w+:/,'')),traces:(p.traces_tags||[]).map(a=>a.replace(/^\w+:/,'')),diet:p.ingredients_analysis_tags||[],src:'db'});
   say('');remember(code,p.product_name)}
- catch{say('Could not reach the product database. Check your connection, or upload a photo of the nutrition table.')}}
+ catch(e){fail(e&&e.name==='AbortError'?'The product database is taking too long to answer.':'Could not reach the product database.',[['Try again',()=>lookup(code)],['Read a label photo',()=>$('#file').click()]])}finally{vis($('#sk'),0)}}
 
 // --- results ---
 function show(p,keep){P=p;
@@ -98,3 +99,9 @@ function alertBanner(){const A=$('#alert'),on=prof(),set=(c,t)=>{A.className='al
  if(!has.length&&!tr.length&&!dt.length&&!P.ing)return set('neu','Not enough data to check this product against your list. Check the pack.');
  if(unk.length)return set('neu','No allergen matches found, but the database does not say if it is '+unk.join(' or ')+'. Check the pack.');
  set('ok',"No matches with your list in this product's data. Data can be incomplete, so always check the pack.")}
+
+// --- friendly errors, theme toggle ---
+function fail(msg,acts=[]){const s=$('#status');s.replaceChildren(document.createTextNode(msg+' '));acts.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.className='mini';b.onclick=f;s.append(b)})}
+const TK='pf-theme';let th=null;try{th=localStorage.getItem(TK)}catch{}
+function applyTheme(){const r=document.documentElement;th?r.dataset.theme=th:delete r.dataset.theme;$('#theme').textContent='Theme: '+(th?th[0].toUpperCase()+th.slice(1):'Auto')}
+$('#theme').onclick=()=>{th=th===null?'dark':th==='dark'?'light':null;try{th?localStorage.setItem(TK,th):localStorage.removeItem(TK)}catch{}applyTheme()};applyTheme();

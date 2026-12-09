@@ -5,13 +5,14 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<script>try{var t=localStorage.getItem("pf-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script src="parse.js" defer></script>
 <script src="app.js" defer></script></head>
 <body><main>
-<header class="top"><div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="4" width="2.5" height="16"/><rect x="8" y="4" width="1.5" height="16"/><rect x="12" y="4" width="3" height="16"/><rect x="17.5" y="4" width="1.5" height="16"/><rect x="21" y="4" width="1" height="16"/></svg></span>Packfacts</div><a class="toplink" href="#how">How it works</a></header>
+<header class="top"><div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="4" width="2.5" height="16"/><rect x="8" y="4" width="1.5" height="16"/><rect x="12" y="4" width="3" height="16"/><rect x="17.5" y="4" width="1.5" height="16"/><rect x="21" y="4" width="1" height="16"/></svg></span>Packfacts</div><div class="topr"><a class="toplink" href="#how">How it works</a><button id="theme" class="mini" aria-label="Change colour theme">Theme: Auto</button></div></header>
 <section class="hero2">
  <div class="lead">
   <span class="eyebrow">Free · Private · No sign-up</span>
@@ -49,6 +50,7 @@
  <div><span>3</span><h3>Set your portion</h3><p>Enter the grams you eat and every value updates.</p></div>
  </div>
 </section>
+<div id="sk" hidden><div class="card sk"><i></i><i></i><i></i></div></div>
 <section id="res" hidden>
  <div id="alert" class="alert" hidden></div>
  <div class="card"><div id="head"></div><div id="tiles" class="tiles"></div><label>Portion size (grams)<input id="grams" type="number" min="1" value="100"></label></div>
