@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+<script src="parse.js" defer></script>
 <script src="app.js" defer></script></head>
 <body><main>
 <header class="top"><div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="4" width="2.5" height="16"/><rect x="8" y="4" width="1.5" height="16"/><rect x="12" y="4" width="3" height="16"/><rect x="17.5" y="4" width="1.5" height="16"/><rect x="21" y="4" width="1" height="16"/></svg></span>Packfacts</div><a class="toplink" href="#how">How it works</a></header>
@@ -49,7 +50,7 @@
 </section>
 <section id="res" hidden>
  <div class="card"><div id="head"></div><div id="tiles" class="tiles"></div><label>Portion size (grams)<input id="grams" type="number" min="1" value="100"></label></div>
- <div class="cols"><div class="card"><h2>Nutrition</h2><table id="tbl"></table><p id="srcnote" class="sub"></p></div><div class="card" id="ing"></div></div>
+ <div class="cols"><div class="card"><h2>Nutrition</h2><div id="colsel"></div><table id="tbl"></table><p id="srcnote" class="sub"></p></div><div class="card" id="ing"></div></div>
 </section>
 <section id="recent" class="card" hidden><h2>Recent</h2><ul id="list"></ul></section>
 <p class="foot">Photos never leave your device. A barcode lookup sends only the number to <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, whose community-provided data (ODbL licence) can be incomplete or wrong. Always check the pack, especially for allergens. This is not medical or dietary advice.</p>

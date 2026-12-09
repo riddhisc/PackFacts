@@ -6,14 +6,9 @@ const NUT=[['energy','Energy','kcal'],['protein','Protein','g'],['carbs','Carboh
 const fmt=(v,u)=>v==null||isNaN(v)?'–':(Math.round(v*10)/10)+' '+u;
 let P=null,H5=null,ow=null;
 
-// --- reading nutrition from label text ---
-function parseLabel(t){const x=t.toLowerCase().replace(/,/g,'.').replace(/\|/g,' ');
- const N='(\\d+(?:\\.\\d+)?)',gap='[^\\d\\n]{0,18}',g=re=>{const m=x.match(re);return m?+m[1]:null};
- let salt=g(new RegExp('salt'+gap+N));
- if(salt==null){const m=x.match(new RegExp('sodium'+gap+N+'\\s*(mg|g)'));if(m)salt=Math.round((m[2]==='mg'?+m[1]/1000:+m[1])*2.5*100)/100}
- return{energy:g(new RegExp(N+'\\s*kcal'))??g(new RegExp('(?:energy|calories?)'+gap+N)),protein:g(new RegExp('protein'+gap+N)),
-  carbs:g(new RegExp('carbohydrate'+gap+N)),sugars:g(new RegExp('sugars?'+gap+N)),fat:g(new RegExp('(?<!saturated )(?<!trans )fat'+gap+N)),
-  sat:g(new RegExp('saturated(?: fat)?'+gap+N)),fibre:g(new RegExp('fib(?:re|er)'+gap+N)),salt}}
+// --- label parsing lives in parse.js; this converts a chosen column to per 100 g ---
+function labelN(L,mode){const s=L[mode];if(!s)return null;const k=mode==='serving'&&L.servingSize?100/L.servingSize:1;
+ return Object.fromEntries(Object.entries(s).map(([a,v])=>[a,v==null?null:Math.round(v*k*10)/10]))}
 
 // --- barcode: camera and photo (html5-qrcode works in every browser) ---
 const h5=()=>H5||(H5=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39],verbose:false}));
@@ -33,9 +28,9 @@ async function readLabel(f){if(!window.Tesseract)return say('The text reader did
   c.width=b.width*sc|0;c.height=b.height*sc|0;const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.3)';g.drawImage(b,0,0,c.width,c.height);
   say('No barcode found. Reading the label (the first time downloads language data)…');
   ow=ow||await Tesseract.createWorker('eng',1,{logger:m=>{if(m.progress!=null)$('#prog').value=m.progress}});
-  const{data}=await ow.recognize(c),n=parseLabel(data.text);
-  if(Object.values(n).filter(v=>v!=null).length<2)say("Couldn't find a nutrition table. Try a closer, sharper photo of just the table.");
-  else{show({name:'Nutrition label',brand:'Read from your photo',n,src:'label'});say('')}}
+  const{data}=await ow.recognize(c),L=parseLabel(data.text),cnt=o=>o?Object.values(o).filter(v=>v!=null).length:0,mode=cnt(L.per100)>=2?'per100':cnt(L.serving)>=2?'serving':null;
+  if(!mode)say("Couldn't find a nutrition table. Try a closer, sharper photo of just the table.");
+  else{show({name:'Nutrition label',brand:'Read from your photo',n:labelN(L,mode),label:L,mode,src:'label'});say('')}}
  catch{say('Could not read that image.')}
  vis($('#prog'),0)}
 
@@ -55,12 +50,13 @@ async function lookup(code){code=String(code).replace(/\D/g,'');if(code.length<8
  catch{say('Could not reach the product database. Check your connection, or upload a photo of the nutrition table.')}}
 
 // --- results ---
-function show(p){P=p;
+function show(p,keep){P=p;
  $('#head').innerHTML=`<div class="row">${p.img?`<img src="${esc(p.img)}" alt="" referrerpolicy="no-referrer">`:''}<div><h2>${esc(p.name)}</h2><p class="sub">${esc([p.brand,p.qty].filter(Boolean).join(' · '))}</p></div>${p.score?`<span class="ns ns-${p.score}">Nutri-Score ${p.score.toUpperCase()}</span>`:''}</div>`;
  $('#tbl').innerHTML='<tr><th></th><th>Per 100 g</th><th id="pth"></th></tr>'+NUT.map(([k,l,u])=>`<tr${k==='sugars'||k==='sat'?' class="in"':''}><th>${l}</th><td>${p.src==='label'?`<input type="number" step="any" data-k="${k}" value="${p.n[k]??''}" aria-label="${l}">${u}`:fmt(p.n[k],u)}</td><td class="pp" data-k="${k}" data-u="${u}"></td></tr>`).join('');
- $('#srcnote').textContent=p.src==='label'?'Read from your photo, taking the first number on each line (usually per 100 g). Fix any value that looks wrong.':'Data from Open Food Facts. Values are per 100 g.';
+ $('#srcnote').textContent=p.src==='label'?'Read from your photo. Values are shown per 100 g (a serving column is converted using the serving size). Fix any value that looks wrong.':'Data from Open Food Facts. Values are per 100 g.';
+ const L=p.label;$('#colsel').innerHTML=L&&L.per100&&L.serving?`<fieldset class="seg"><legend>Which column should I use?</legend><label><input type="radio" name="col" value="per100"${p.mode==='per100'?' checked':''}>Per 100 g</label><label><input type="radio" name="col" value="serving"${p.mode==='serving'?' checked':''}>Per serving${L.servingSize?' ('+L.servingSize+' g)':''}</label></fieldset>${p.mode==='serving'&&!L.servingSize?'<label>Serving size in grams<input id="ssz" type="number" min="1"></label><p class="sub">Enter it so the serving column can be converted to per 100 g.</p>':''}`:'';
  $('#ing').innerHTML=p.src==='label'?'<h2>Ingredients</h2><p class="sub">Ingredients are not read from a label photo. Scan the barcode to try the database.</p>':`<h2>Ingredients</h2><p>${esc(p.ing||'Not listed for this product.')}</p>${p.allergens.length?`<div class="warn">Contains: ${esc(p.allergens.join(', '))}</div>`:''}<p class="sub">Allergen information may be incomplete. Check the pack.</p>`;
- vis($('#how'),0);vis($('#demo'),0);document.body.classList.add('has-result');vis($('#res'),1);draw();$('#res').scrollIntoView({behavior:'smooth',block:'start'})}
+ vis($('#how'),0);vis($('#demo'),0);document.body.classList.add('has-result');vis($('#res'),1);draw();keep||$('#res').scrollIntoView({behavior:'smooth',block:'start'})}
 function draw(){const k=(+$('#grams').value||100)/100;$('#pth').textContent=Math.round(k*100)+' g portion';
  $('#tiles').innerHTML=[['energy','Energy','kcal'],['protein','Protein','g'],['carbs','Carbs','g'],['fat','Fat','g']].map(([a,l,u])=>`<div class="tile"><b>${fmt(P.n[a]==null?null:P.n[a]*k,u)}</b><span>${l}</span></div>`).join('');
  $$('#tbl .pp').forEach(td=>{const v=P.n[td.dataset.k];td.textContent=fmt(v==null?null:v*k,td.dataset.u)})}
@@ -81,3 +77,5 @@ addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];f&&onFile(f)}
 document.addEventListener('visibilitychange',()=>{document.hidden&&stopCam()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 drawRecent();
+
+$('#colsel').onchange=e=>{if(!P||!P.label)return;if(e.target.name==='col')P.mode=e.target.value;else if(e.target.id==='ssz')P.label.servingSize=+e.target.value||null;else return;P.n=labelN(P.label,P.mode);show(P,1)};
